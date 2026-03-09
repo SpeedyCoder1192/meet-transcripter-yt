@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>SpeedyCoder1192 // Subtitles Exporter for Google Meet</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+</head>
+<body>
+    <div class="container">
+        <h1>YouTube Meet Captions</h1>
+        <input type="text" id="meet-url" class="input-box" placeholder="Google Meet Link... (Don't forget to turn on captions in Google Meet!)">
+        <div class="btn-group">
+            <button onclick="startMeet()">Join & Track</button>
+            <button id="export-btn" onclick="exportSRT()">Download Subtitles File</button>
+        </div>
+        <div id="transcript-area"></div>
+    </div>
+
+    <script>
+        const socket = io();
+        let transcriptData = [];
+        let sessionStartTime = Date.now();
+
+        function startMeet() {
+            sessionStartTime = Date.now();
+            socket.emit('start_tracking', {url: document.getElementById('meet-url').value});
+        }
+
+        socket.on('new_caption', function(data) {
+            const now = Date.now();
+            const elapsed = now - sessionStartTime;
+            
+            // YouTube SRTs look better with slightly longer durations (e.g. 4 seconds)
+            const entry = {
+                start: elapsed,
+                end: elapsed + 4000, 
+                speaker: data.speaker,
+                text: data.text
+            };
+            
+            transcriptData.push(entry);
+            const area = document.getElementById('transcript-area');
+            area.innerHTML += `<div class="log-entry"><b class="speaker-label">${data.speaker}:</b> ${data.text}</div>`;
+            area.scrollTop = area.scrollHeight;
+        });
+
+        function formatTime(ms) {
+            const h = Math.floor(ms / 3600000).toString().padStart(2, '0');
+            const m = Math.floor((ms % 3600000) / 60000).toString().padStart(2, '0');
+            const s = Math.floor((ms % 60000) / 1000).toString().padStart(2, '0');
+            const mm = Math.floor(ms % 1000).toString().padStart(3, '0');
+            return `${h}:${m}:${s},${mm}`;
+        }
+
+        function exportSRT() {
+            let srt = "";
+            transcriptData.forEach((item, i) => {
+                srt += `${i + 1}\n`;
+                srt += `${formatTime(item.start)} --> ${formatTime(item.end)}\n`;
+                srt += `${item.speaker}: ${item.text}\n\n`;
+            });
+
+            const blob = new Blob([srt], { type: 'text/srt' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = "youtube_ready_captions.srt";
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+    </script>
+</body>
+</html>

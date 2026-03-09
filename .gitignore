@@ -1,0 +1,14 @@
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+env/
+
+# Playwright/Browser data (CRITICAL)
+user_data/
+.auth/
+
+# Output files
+*.srt
+*.txt
